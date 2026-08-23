@@ -1,0 +1,107 @@
+[
+  {
+    "Id": "bullet_damage_50",
+    "Title": "Тяжёлые пули",
+    "Description": "+50 к урону пуль.",
+    "Rarity": "Common",
+    "Weight": 70,
+    "MaxStacks": 999,
+    "Modifiers": [
+      {
+        "Target": "BulletDamage",
+        "Operation": "Add",
+        "Value": 50
+      }
+    ]
+  },
+  {
+    "Id": "glass_cannon_80",
+    "Title": "Стеклянная мощь",
+    "Description": "+80 к урону пуль, -20 к максимуму HP.",
+    "Rarity": "Rare",
+    "Weight": 30,
+    "MaxStacks": 5,
+    "Modifiers": [
+      {
+        "Target": "BulletDamage",
+        "Operation": "Add",
+        "Value": 80
+      },
+      {
+        "Target": "MaxHP",
+        "Operation": "Add",
+        "Value": -20
+      }
+    ]
+  },
+  {
+    "Id": "vital_caliber",
+    "Title": "Живой калибр",
+    "Description": "+25 к урону пуль и +25 к максимуму HP.",
+    "Rarity": "Common",
+    "Weight": 55,
+    "MaxStacks": 10,
+    "Modifiers": [
+      {
+        "Target": "BulletDamage",
+        "Operation": "Add",
+        "Value": 25
+      },
+      {
+        "Target": "MaxHP",
+        "Operation": "Add",
+        "Value": 25
+      }
+    ]
+  },
+  {
+    "Id": "extra_bullet",
+    "Title": "Ещё один ствол",
+    "Description": "+1 дополнительная пуля.",
+    "Rarity": "Epic",
+    "Weight": 10,
+    "MaxStacks": 3,
+    "Modifiers": [
+      {
+        "Target": "ExtraBulletCount",
+        "Operation": "Add",
+        "Value": 1
+      }
+    ]
+  },
+  {
+    "Id": "fire_bullets",
+    "Title": "Поджигатель",
+    "Description": "Пули получают уровень поджигания +1.",
+    "Rarity": "Rare",
+    "Weight": 25,
+    "MaxStacks": 3,
+    "Modifiers": [
+      {
+        "Target": "FireBulletLevel",
+        "Operation": "Add",
+        "Value": 1
+      }
+    ]
+  },
+  {
+    "Id": "runner_focus",
+    "Title": "Быстрый сбор",
+    "Description": "+60 к скорости движения, +15 к урону пуль.",
+    "Rarity": "Common",
+    "Weight": 50,
+    "MaxStacks": 8,
+    "Modifiers": [
+      {
+        "Target": "MoveSpeed",
+        "Operation": "Add",
+        "Value": 60
+      },
+      {
+        "Target": "BulletDamage",
+        "Operation": "Add",
+        "Value": 15
+      }
+    ]
+  }
+]
