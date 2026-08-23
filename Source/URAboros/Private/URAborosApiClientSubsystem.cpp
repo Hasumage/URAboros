@@ -9,6 +9,7 @@
 namespace
 {
 	constexpr int32 RequestTimeoutSeconds = 12;
+	const FString DefaultApiBaseUrl = TEXT("http://uraboros.user9317.royal-hosting.top");
 }
 
 void UURAborosApiClientSubsystem::Initialize(FSubsystemCollectionBase& Collection)
@@ -142,6 +143,11 @@ void UURAborosApiClientSubsystem::GetLeaderboard()
 FString UURAborosApiClientSubsystem::NormalizeApiBaseUrl(const FString& InApiBaseUrl) const
 {
 	FString Result = InApiBaseUrl.TrimStartAndEnd();
+	if (Result.IsEmpty() || !Result.Contains(TEXT("://")))
+	{
+		Result = DefaultApiBaseUrl;
+	}
+
 	while (Result.EndsWith(TEXT("/")))
 	{
 		Result.LeftChopInline(1);
