@@ -69,3 +69,9 @@ Plugins/**/Intermediate/*
 
 # Cache files for the editor to use
 DerivedDataCache/*
+
+# URAboros local secrets
+.env
+Backend/api/config.php
+Content/URAboros/.env
+Content/URAboros/Backend/api/config.php
