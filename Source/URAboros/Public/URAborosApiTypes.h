@@ -24,6 +24,15 @@ struct FURAborosBossState
 	int64 TotalDamage = 0;
 
 	UPROPERTY(BlueprintReadOnly, Category = "URAboros|API")
+	int32 TargetKills = 0;
+
+	UPROPERTY(BlueprintReadOnly, Category = "URAboros|API")
+	int32 RemainingKills = 0;
+
+	UPROPERTY(BlueprintReadOnly, Category = "URAboros|API")
+	int64 TotalKills = 0;
+
+	UPROPERTY(BlueprintReadOnly, Category = "URAboros|API")
 	bool bIsDefeated = false;
 };
 
@@ -46,6 +55,15 @@ struct FURAborosPlayerState
 
 	UPROPERTY(BlueprintReadOnly, Category = "URAboros|API")
 	int32 SacrificeCount = 0;
+
+	UPROPERTY(BlueprintReadOnly, Category = "URAboros|API")
+	int64 TotalKills = 0;
+
+	UPROPERTY(BlueprintReadOnly, Category = "URAboros|API")
+	int32 BestMatchKills = 0;
+
+	UPROPERTY(BlueprintReadOnly, Category = "URAboros|API")
+	int32 RunCount = 0;
 };
 
 USTRUCT(BlueprintType)
@@ -58,6 +76,9 @@ struct FURAborosLeaderboardRow
 
 	UPROPERTY(BlueprintReadOnly, Category = "URAboros|API")
 	int64 Damage = 0;
+
+	UPROPERTY(BlueprintReadOnly, Category = "URAboros|API")
+	int64 Kills = 0;
 };
 
 USTRUCT(BlueprintType)

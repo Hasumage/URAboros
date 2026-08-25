@@ -50,6 +50,12 @@ public:
 	void SubmitSacrificeWithMatchId(const FString& PlayerName, int32 Damage, int32 Level, int32 RunSeconds, const FString& MatchId);
 
 	UFUNCTION(BlueprintCallable, Category = "URAboros|API")
+	void SubmitMonsterKills(const FString& PlayerName, int32 Kills, int32 Level, int32 RunSeconds);
+
+	UFUNCTION(BlueprintCallable, Category = "URAboros|API")
+	void SubmitMonsterKillsWithMatchId(const FString& PlayerName, int32 Kills, int32 Level, int32 RunSeconds, const FString& MatchId);
+
+	UFUNCTION(BlueprintCallable, Category = "URAboros|API")
 	void GetLeaderboard();
 
 private:

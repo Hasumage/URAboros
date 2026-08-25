@@ -68,14 +68,24 @@ void UURAborosApiClientSubsystem::RegisterPlayer(const FString& PlayerName)
 
 void UURAborosApiClientSubsystem::SubmitSacrifice(const FString& PlayerName, int32 Damage, int32 Level, int32 RunSeconds)
 {
-	SubmitSacrificeWithMatchId(PlayerName, Damage, Level, RunSeconds, BuildMatchId());
+	SubmitMonsterKillsWithMatchId(PlayerName, Damage, Level, RunSeconds, BuildMatchId());
 }
 
 void UURAborosApiClientSubsystem::SubmitSacrificeWithMatchId(const FString& PlayerName, int32 Damage, int32 Level, int32 RunSeconds, const FString& MatchId)
 {
+	SubmitMonsterKillsWithMatchId(PlayerName, Damage, Level, RunSeconds, MatchId);
+}
+
+void UURAborosApiClientSubsystem::SubmitMonsterKills(const FString& PlayerName, int32 Kills, int32 Level, int32 RunSeconds)
+{
+	SubmitMonsterKillsWithMatchId(PlayerName, Kills, Level, RunSeconds, BuildMatchId());
+}
+
+void UURAborosApiClientSubsystem::SubmitMonsterKillsWithMatchId(const FString& PlayerName, int32 Kills, int32 Level, int32 RunSeconds, const FString& MatchId)
+{
 	if (bSacrificeInFlight)
 	{
-		BroadcastError(TEXT("sacrifice"), 0, TEXT("Sacrifice request is already in flight."));
+		BroadcastError(TEXT("sacrifice"), 0, TEXT("Kill submit request is already in flight."));
 		return;
 	}
 
@@ -86,9 +96,9 @@ void UURAborosApiClientSubsystem::SubmitSacrificeWithMatchId(const FString& Play
 		return;
 	}
 
-	if (Damage <= 0)
+	if (Kills <= 0)
 	{
-		BroadcastError(TEXT("sacrifice"), 0, TEXT("Damage must be greater than zero."));
+		BroadcastError(TEXT("sacrifice"), 0, TEXT("Kills must be greater than zero."));
 		OnSacrificeSubmitted.Broadcast(false, FURAborosBossState(), FURAborosPlayerState(), MatchId);
 		return;
 	}
@@ -97,7 +107,8 @@ void UURAborosApiClientSubsystem::SubmitSacrificeWithMatchId(const FString& Play
 
 	TSharedPtr<FJsonObject> Body = MakeShared<FJsonObject>();
 	Body->SetStringField(TEXT("player_name"), PlayerName.TrimStartAndEnd());
-	Body->SetNumberField(TEXT("damage"), Damage);
+	Body->SetNumberField(TEXT("kills"), Kills);
+	Body->SetNumberField(TEXT("damage"), Kills);
 	Body->SetNumberField(TEXT("level"), FMath::Max(0, Level));
 	Body->SetNumberField(TEXT("run_seconds"), FMath::Max(0, RunSeconds));
 	Body->SetStringField(TEXT("match_id"), MatchId.IsEmpty() ? BuildMatchId() : MatchId);
@@ -275,6 +286,21 @@ FURAborosBossState UURAborosApiClientSubsystem::ParseBoss(const TSharedPtr<FJson
 	Result.MaxHp = GetJsonInt(Object, TEXT("max_hp"));
 	Result.CurrentHp = GetJsonInt(Object, TEXT("current_hp"));
 	Result.TotalDamage = GetJsonInt64(Object, TEXT("total_damage"));
+	Result.TargetKills = GetJsonInt(Object, TEXT("target_kills"));
+	Result.RemainingKills = GetJsonInt(Object, TEXT("remaining_kills"));
+	Result.TotalKills = GetJsonInt64(Object, TEXT("total_kills"));
+	if (Result.TargetKills <= 0)
+	{
+		Result.TargetKills = Result.MaxHp;
+	}
+	if (Result.RemainingKills <= 0 && Result.CurrentHp > 0)
+	{
+		Result.RemainingKills = Result.CurrentHp;
+	}
+	if (Result.TotalKills <= 0 && Result.TotalDamage > 0)
+	{
+		Result.TotalKills = Result.TotalDamage;
+	}
 	Result.bIsDefeated = GetJsonInt(Object, TEXT("is_defeated")) != 0;
 	return Result;
 }
@@ -287,6 +313,21 @@ FURAborosPlayerState UURAborosApiClientSubsystem::ParsePlayer(const TSharedPtr<F
 	Result.TotalDamage = GetJsonInt64(Object, TEXT("total_damage"));
 	Result.BestMatchDamage = GetJsonInt(Object, TEXT("best_match_damage"));
 	Result.SacrificeCount = GetJsonInt(Object, TEXT("sacrifice_count"));
+	Result.TotalKills = GetJsonInt64(Object, TEXT("total_kills"));
+	Result.BestMatchKills = GetJsonInt(Object, TEXT("best_match_kills"));
+	Result.RunCount = GetJsonInt(Object, TEXT("run_count"));
+	if (Result.TotalKills <= 0 && Result.TotalDamage > 0)
+	{
+		Result.TotalKills = Result.TotalDamage;
+	}
+	if (Result.BestMatchKills <= 0 && Result.BestMatchDamage > 0)
+	{
+		Result.BestMatchKills = Result.BestMatchDamage;
+	}
+	if (Result.RunCount <= 0 && Result.SacrificeCount > 0)
+	{
+		Result.RunCount = Result.SacrificeCount;
+	}
 	return Result;
 }
 
@@ -309,6 +350,11 @@ TArray<FURAborosLeaderboardRow> UURAborosApiClientSubsystem::ParseRows(const TAr
 		FURAborosLeaderboardRow Row;
 		Row.PlayerName = GetJsonString(Object, TEXT("player_name"));
 		Row.Damage = GetJsonInt64(Object, TEXT("damage"));
+		Row.Kills = GetJsonInt64(Object, TEXT("kills"));
+		if (Row.Kills <= 0 && Row.Damage > 0)
+		{
+			Row.Kills = Row.Damage;
+		}
 		Rows.Add(Row);
 	}
 
