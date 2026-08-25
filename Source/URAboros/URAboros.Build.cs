@@ -16,6 +16,7 @@ public class URAboros : ModuleRules
 			"EnhancedInput",
 			"UMG",
 			"Slate",
+			"SlateCore",
 			"HTTP",
 			"Json",
 			"JsonUtilities"

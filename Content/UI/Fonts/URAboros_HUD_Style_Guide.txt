@@ -1,0 +1,42 @@
+URAboros HUD style guide
+
+Цель: HUD должен быть читаемый и быстрый: уровень, XP, HP, жизни, пауза. Без огромных декоративных карточек во время игры.
+
+Рекомендуемые шрифты:
+1. Заголовки/большая цифра уровня: Russo One, Orbitron Bold или любой жирный condensed sci-fi шрифт.
+2. Обычный текст: Roboto Condensed Bold / Noto Sans Bold / Montserrat SemiBold.
+3. Если шрифты не импортируем: используй стандартный Roboto UE, но ставь Bold и Outline.
+
+Цвета:
+- Основной текст: #F2F6FF
+- Вторичный текст: #B8C2D6
+- XP fill: #19D2E1
+- HP fill: #DC1E30
+- Фон панелей: #05070A с прозрачностью 70-85%
+- Рамки/акценты: #C69144
+
+Настройки текста в UMG:
+- LevelText: Size 56-72, Bold, белый, Outline 2 px чёрный, Shadow Offset 2/2, Shadow Opacity 0.7
+- XPText/HPText: Size 18-22, Bold, Outline 1 px чёрный
+- LivesText: Size 20-24, Bold, Outline 1 px чёрный
+- Кнопки меню: Size 24-30, Bold, белый, Hover подсветка cyan/gold
+
+ProgressBar в Unreal:
+- Background Image: T_UI_Bar_Background
+- Fill Image XP: T_UI_Bar_XP_Fill
+- Fill Image HP: T_UI_Bar_HP_Fill
+- Поверх можно добавить Image T_UI_Bar_Gold_Frame как отдельный слой в Overlay.
+- Размер полоски: примерно 420x26 или 500x32.
+- Fill Type: Left to Right.
+
+Расположение:
+- Левый верх: круг/панель с большой цифрой уровня.
+- Справа от уровня: XP bar сверху, HP bar снизу.
+- Правый верх: Жизни 3 + маленькие иконки/сердца.
+- PauseButton: маленькая кнопка справа, можно иконкой ||.
+
+Blueprint логика WBP_RunHUD:
+- Переменная RunState: URAborosRunStateComponent Object Reference, Expose on Spawn.
+- Event Construct -> RefreshHUD.
+- Подписать OnRunStateChanged -> RefreshHUD.
+- RefreshHUD обновляет LevelText, XPBar Percent, XPText, HPBar Percent, HPText, LivesText.

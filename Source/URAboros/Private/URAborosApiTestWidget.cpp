@@ -92,7 +92,7 @@ void UURAborosApiTestWidget::RefreshBoss()
 {
 	if (UURAborosApiClientSubsystem* ApiClient = GetApiClient())
 	{
-		SetStatus(TEXT("Loading boss..."));
+		SetStatus(TEXT("Loading monster goal..."));
 		ApiClient->GetBoss();
 	}
 }
@@ -122,10 +122,10 @@ void UURAborosApiTestWidget::SubmitSacrificeFromInput()
 		return;
 	}
 
-	const int32 Damage = GetInputInt(DamageTextBox, 0);
-	if (Damage <= 0)
+	const int32 Kills = GetInputInt(DamageTextBox, 0);
+	if (Kills <= 0)
 	{
-		SetStatus(TEXT("Damage must be greater than zero."));
+		SetStatus(TEXT("Kills must be greater than zero."));
 		return;
 	}
 
@@ -133,13 +133,13 @@ void UURAborosApiTestWidget::SubmitSacrificeFromInput()
 	{
 		if (ApiClient->IsSacrificeInFlight())
 		{
-			SetStatus(TEXT("Damage request is already in progress."));
+			SetStatus(TEXT("Kill submit request is already in progress."));
 			return;
 		}
 
 		UpdateSubmitButtonState();
-		SetStatus(TEXT("Sending damage..."));
-		ApiClient->SubmitSacrifice(PlayerName, Damage, GetInputInt(LevelTextBox, 1), GetInputInt(RunSecondsTextBox, 0));
+		SetStatus(TEXT("Sending kills..."));
+		ApiClient->SubmitMonsterKills(PlayerName, Kills, GetInputInt(LevelTextBox, 1), GetInputInt(RunSecondsTextBox, 0));
 	}
 }
 
@@ -177,11 +177,11 @@ void UURAborosApiTestWidget::HandleBossLoaded(bool bSuccess, FURAborosBossState 
 	if (bSuccess)
 	{
 		WriteBoss(Boss);
-		SetStatus(TEXT("Boss loaded."));
+		SetStatus(TEXT("Monster goal loaded."));
 	}
 	else
 	{
-		SetStatus(TEXT("Failed to load boss."));
+		SetStatus(TEXT("Failed to load monster goal."));
 	}
 }
 
@@ -206,12 +206,12 @@ void UURAborosApiTestWidget::HandleSacrificeSubmitted(bool bSuccess, FURAborosBo
 	{
 		WriteBoss(Boss);
 		WritePlayer(Player);
-		SetStatus(FString::Printf(TEXT("Damage sent. Match: %s"), *MatchId));
+		SetStatus(FString::Printf(TEXT("Kills sent. Match: %s"), *MatchId));
 		RefreshLeaderboard();
 	}
 	else
 	{
-		SetStatus(TEXT("Failed to send damage."));
+		SetStatus(TEXT("Failed to send kills."));
 	}
 }
 
@@ -286,17 +286,17 @@ void UURAborosApiTestWidget::UpdateSubmitButtonState() const
 void UURAborosApiTestWidget::ApplyDefaultWidgetText()
 {
 	SetTextBoxDefaults(PlayerNameTextBox, TEXT("Имя игрока"), TEXT("Player"));
-	SetTextBoxDefaults(DamageTextBox, TEXT("Урон"), TEXT("100"));
+	SetTextBoxDefaults(DamageTextBox, TEXT("Убийства"), TEXT("10"));
 	SetTextBoxDefaults(LevelTextBox, TEXT("Уровень"), TEXT("1"));
 	SetTextBoxDefaults(RunSecondsTextBox, TEXT("Секунды забега"), TEXT("0"));
 
-	SetButtonLabel(RefreshBossButton, TEXT("Обновить босса"));
+	SetButtonLabel(RefreshBossButton, TEXT("Цель"));
 	SetButtonLabel(RegisterPlayerButton, TEXT("Игрок"));
-	SetButtonLabel(SubmitSacrificeButton, TEXT("Отправить урон"));
+	SetButtonLabel(SubmitSacrificeButton, TEXT("Записать убийства"));
 	SetButtonLabel(RefreshLeaderboardButton, TEXT("Лидерборд"));
 
-	SetTextBlockDefault(BossTextBlock, TEXT("Босс: загрузка..."));
-	SetOutputWidgetDefault(BossTextBox, TEXT("HP босса: загрузка..."));
+	SetTextBlockDefault(BossTextBlock, TEXT("Цель: загрузка..."));
+	SetOutputWidgetDefault(BossTextBox, TEXT("Осталось монстров: загрузка..."));
 	SetTextBlockDefault(PlayerTextBlock, TEXT("Игрок: нет данных"));
 	SetTextBlockDefault(SingleMatchLeaderboardTextBlock, TEXT("Топ за матч"));
 	SetOutputWidgetDefault(SingleMatchLeaderboardTextBox, TEXT("Лидерборд: загрузка..."));
@@ -427,12 +427,12 @@ void UURAborosApiTestWidget::BuildDefaultLayout()
 	RootSlot->SetSize(FVector2D(720.0f, 620.0f));
 
 	PlayerNameTextBox = AddTextBoxRow(RootBox, TEXT("Player name"), TEXT("Player"));
-	DamageTextBox = AddTextBoxRow(RootBox, TEXT("Damage"), TEXT("100"));
-	SubmitSacrificeButton = MakeButton(TEXT("Submit damage"));
+	DamageTextBox = AddTextBoxRow(RootBox, TEXT("Kills"), TEXT("10"));
+	SubmitSacrificeButton = MakeButton(TEXT("Submit kills"));
 	UVerticalBoxSlot* ButtonSlot = RootBox->AddChildToVerticalBox(SubmitSacrificeButton);
 	ButtonSlot->SetPadding(FMargin(0.0f, 0.0f, 0.0f, 12.0f));
 
-	BossTextBlock = AddOutputBlock(RootBox, TEXT("Boss: loading..."));
+	BossTextBlock = AddOutputBlock(RootBox, TEXT("Goal: loading..."));
 	SingleMatchLeaderboardTextBlock = AddOutputBlock(RootBox, TEXT("Leaderboard"));
 	StatusTextBlock = AddOutputBlock(RootBox, TEXT("Ready"));
 }
@@ -473,9 +473,9 @@ void UURAborosApiTestWidget::AddButtonRow(UVerticalBox* RootBox)
 	UVerticalBoxSlot* RowSlot = RootBox->AddChildToVerticalBox(Row);
 	RowSlot->SetPadding(FMargin(0.0f, 0.0f, 0.0f, 12.0f));
 
-	RefreshBossButton = MakeButton(TEXT("Refresh boss"));
+	RefreshBossButton = MakeButton(TEXT("Refresh goal"));
 	RegisterPlayerButton = MakeButton(TEXT("Register player"));
-	SubmitSacrificeButton = MakeButton(TEXT("Submit damage"));
+	SubmitSacrificeButton = MakeButton(TEXT("Submit kills"));
 	RefreshLeaderboardButton = MakeButton(TEXT("Refresh leaderboard"));
 
 	TArray<UButton*> Buttons = { RefreshBossButton, RegisterPlayerButton, SubmitSacrificeButton, RefreshLeaderboardButton };
@@ -517,12 +517,12 @@ UButton* UURAborosApiTestWidget::MakeButton(const FString& Label)
 void UURAborosApiTestWidget::WriteBoss(const FURAborosBossState& Boss) const
 {
 	const FText BossText = FText::FromString(FString::Printf(
-		TEXT("%s\nHP: %d / %d\nTotal damage: %lld\nDefeated: %s"),
+		TEXT("%s\nОсталось монстров: %d / %d\nУничтожено всего: %lld\nПобеда: %s"),
 		*Boss.DisplayName,
-		Boss.CurrentHp,
-		Boss.MaxHp,
-		Boss.TotalDamage,
-		Boss.bIsDefeated ? TEXT("yes") : TEXT("no")));
+		Boss.RemainingKills,
+		Boss.TargetKills,
+		Boss.TotalKills,
+		Boss.bIsDefeated ? TEXT("да") : TEXT("нет")));
 
 	if (BossTextBlock)
 	{
@@ -540,11 +540,11 @@ void UURAborosApiTestWidget::WritePlayer(const FURAborosPlayerState& Player) con
 	}
 
 	PlayerTextBlock->SetText(FText::FromString(FString::Printf(
-		TEXT("%s\nTotal damage: %lld\nBest match: %d\nSacrifices: %d"),
+		TEXT("%s\nВсего убийств: %lld\nЛучший забег: %d\nЗабегов: %d"),
 		*Player.PlayerName,
-		Player.TotalDamage,
-		Player.BestMatchDamage,
-		Player.SacrificeCount)));
+		Player.TotalKills,
+		Player.BestMatchKills,
+		Player.RunCount)));
 }
 
 void UURAborosApiTestWidget::WriteLeaderboard(const FURAborosLeaderboard& Leaderboard) const
@@ -566,14 +566,14 @@ FString UURAborosApiTestWidget::FormatLeaderboardRows(const TArray<FURAborosLead
 {
 	if (Rows.IsEmpty())
 	{
-		return TEXT("Место | Игрок | Урон\nпусто");
+		return TEXT("Место | Игрок | Убийства\nпусто");
 	}
 
-	FString Result = TEXT("Место | Игрок | Урон\n");
+	FString Result = TEXT("Место | Игрок | Убийства\n");
 	for (int32 Index = 0; Index < Rows.Num(); ++Index)
 	{
 		const FURAborosLeaderboardRow& Row = Rows[Index];
-		Result += FString::Printf(TEXT("%d | %s | %lld"), Index + 1, *Row.PlayerName, Row.Damage);
+		Result += FString::Printf(TEXT("%d | %s | %lld"), Index + 1, *Row.PlayerName, Row.Kills);
 		if (Index + 1 < Rows.Num())
 		{
 			Result += LINE_TERMINATOR;

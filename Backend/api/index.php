@@ -69,6 +69,30 @@ function new_match_id()
     return sha1(uniqid('', true) . mt_rand());
 }
 
+function boss_response($row)
+{
+    if (!$row) {
+        return null;
+    }
+
+    $row['target_kills'] = isset($row['max_hp']) ? (int)$row['max_hp'] : 0;
+    $row['remaining_kills'] = isset($row['current_hp']) ? (int)$row['current_hp'] : 0;
+    $row['total_kills'] = isset($row['total_damage']) ? (int)$row['total_damage'] : 0;
+    return $row;
+}
+
+function player_response($row)
+{
+    if (!$row) {
+        return null;
+    }
+
+    $row['total_kills'] = isset($row['total_damage']) ? (int)$row['total_damage'] : 0;
+    $row['best_match_kills'] = isset($row['best_match_damage']) ? (int)$row['best_match_damage'] : 0;
+    $row['run_count'] = isset($row['sacrifice_count']) ? (int)$row['sacrifice_count'] : 0;
+    return $row;
+}
+
 try {
     $dsn = sprintf(
         'mysql:host=%s;port=%d;dbname=%s;charset=utf8mb4',
@@ -90,12 +114,12 @@ $method = $_SERVER['REQUEST_METHOD'];
 try {
     if ($method === 'GET' && $action === 'boss') {
         $row = $pdo->query('SELECT boss_key, display_name, max_hp, current_hp, total_damage, is_defeated, defeated_at FROM boss_state WHERE id = 1')->fetch();
-        respond(['ok' => true, 'boss' => $row]);
+        respond(['ok' => true, 'boss' => boss_response($row)]);
     }
 
     if ($method === 'GET' && $action === 'leaderboard') {
-        $single = $pdo->query('SELECT player_name, best_match_damage AS damage FROM players ORDER BY best_match_damage DESC, last_seen_at ASC LIMIT 10')->fetchAll();
-        $total = $pdo->query('SELECT player_name, total_damage AS damage FROM players ORDER BY total_damage DESC, last_seen_at ASC LIMIT 10')->fetchAll();
+        $single = $pdo->query('SELECT player_name, best_match_damage AS damage, best_match_damage AS kills FROM players ORDER BY best_match_damage DESC, last_seen_at ASC LIMIT 10')->fetchAll();
+        $total = $pdo->query('SELECT player_name, total_damage AS damage, total_damage AS kills FROM players ORDER BY total_damage DESC, last_seen_at ASC LIMIT 10')->fetchAll();
         respond(['ok' => true, 'single_match' => $single, 'lifetime' => $total]);
     }
 
@@ -110,13 +134,13 @@ try {
         $stmt->execute([$name]);
         $stmt = $pdo->prepare('SELECT id, player_name, total_damage, best_match_damage, sacrifice_count FROM players WHERE player_name = ?');
         $stmt->execute([$name]);
-        respond(['ok' => true, 'player' => $stmt->fetch()]);
+        respond(['ok' => true, 'player' => player_response($stmt->fetch())]);
     }
 
     if ($method === 'POST' && $action === 'sacrifice') {
         $body = read_json();
         $name = clean_name(isset($body['player_name']) ? $body['player_name'] : '');
-        $damage = uint_value(isset($body['damage']) ? $body['damage'] : 0, 1000000);
+        $kills = uint_value(isset($body['kills']) ? $body['kills'] : (isset($body['damage']) ? $body['damage'] : 0), 1000000);
         $level = uint_value(isset($body['level']) ? $body['level'] : 0, 1000000);
         $runSeconds = uint_value(isset($body['run_seconds']) ? $body['run_seconds'] : 0, 86400);
         $matchId = trim((string)(isset($body['match_id']) ? $body['match_id'] : ''));
@@ -125,8 +149,8 @@ try {
         }
         $note = substr(trim((string)(isset($body['client_note']) ? $body['client_note'] : '')), 0, 255);
 
-        if ($damage <= 0) {
-            respond(['ok' => false, 'error' => 'bad_damage'], 400);
+        if ($kills <= 0) {
+            respond(['ok' => false, 'error' => 'bad_kills'], 400);
         }
 
         $pdo->beginTransaction();
@@ -146,7 +170,7 @@ try {
             'INSERT INTO damage_events (player_id, player_name, match_id, damage, level_value, run_seconds, client_note, created_at)
              VALUES (?, ?, ?, ?, ?, ?, ?, UTC_TIMESTAMP())'
         );
-        $stmt->execute([(int)$player['id'], $name, $matchId, $damage, $level, $runSeconds, $note]);
+        $stmt->execute([(int)$player['id'], $name, $matchId, $kills, $level, $runSeconds, $note]);
 
         $stmt = $pdo->prepare(
             'UPDATE players
@@ -156,7 +180,7 @@ try {
                  last_seen_at = UTC_TIMESTAMP()
              WHERE id = ?'
         );
-        $stmt->execute([$damage, $damage, (int)$player['id']]);
+        $stmt->execute([$kills, $kills, (int)$player['id']]);
 
         $stmt = $pdo->prepare(
             'UPDATE boss_state
@@ -167,7 +191,7 @@ try {
                  updated_at = UTC_TIMESTAMP()
              WHERE id = 1'
         );
-        $stmt->execute([$damage, $damage, $damage, $damage, $damage, $damage, $damage]);
+        $stmt->execute([$kills, $kills, $kills, $kills, $kills, $kills, $kills]);
 
         $boss = $pdo->query('SELECT boss_key, display_name, max_hp, current_hp, total_damage, is_defeated, defeated_at FROM boss_state WHERE id = 1')->fetch();
         $stmt = $pdo->prepare('SELECT id, player_name, total_damage, best_match_damage, sacrifice_count FROM players WHERE id = ?');
@@ -175,7 +199,7 @@ try {
         $playerState = $stmt->fetch();
 
         $pdo->commit();
-        respond(['ok' => true, 'boss' => $boss, 'player' => $playerState, 'match_id' => $matchId]);
+        respond(['ok' => true, 'boss' => boss_response($boss), 'player' => player_response($playerState), 'match_id' => $matchId]);
     }
 
     if ($method === 'POST' && $action === 'admin_delete_player') {

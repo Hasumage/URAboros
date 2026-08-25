@@ -5,8 +5,10 @@ CREATE TABLE IF NOT EXISTS boss_state (
   id TINYINT UNSIGNED NOT NULL,
   boss_key VARCHAR(64) NOT NULL,
   display_name VARCHAR(128) NOT NULL,
+  -- Compatibility names: max_hp/current_hp now mean target/remaining monsters.
   max_hp INT UNSIGNED NOT NULL,
   current_hp INT UNSIGNED NOT NULL,
+  -- Compatibility name: total_damage now means total destroyed monsters.
   total_damage BIGINT UNSIGNED NOT NULL DEFAULT 0,
   is_defeated TINYINT(1) NOT NULL DEFAULT 0,
   defeated_at DATETIME NULL,
@@ -19,6 +21,7 @@ CREATE TABLE IF NOT EXISTS boss_state (
 CREATE TABLE IF NOT EXISTS players (
   id INT UNSIGNED NOT NULL AUTO_INCREMENT,
   player_name VARCHAR(32) NOT NULL,
+  -- Compatibility names: damage columns now store destroyed monster counts.
   total_damage BIGINT UNSIGNED NOT NULL DEFAULT 0,
   best_match_damage INT UNSIGNED NOT NULL DEFAULT 0,
   sacrifice_count INT UNSIGNED NOT NULL DEFAULT 0,
@@ -35,6 +38,7 @@ CREATE TABLE IF NOT EXISTS damage_events (
   player_id INT UNSIGNED NOT NULL,
   player_name VARCHAR(32) NOT NULL,
   match_id VARCHAR(64) NOT NULL,
+  -- Compatibility name: damage now stores destroyed monsters in this run.
   damage INT UNSIGNED NOT NULL,
   level_value INT UNSIGNED NOT NULL DEFAULT 0,
   run_seconds INT UNSIGNED NOT NULL DEFAULT 0,
